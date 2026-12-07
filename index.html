@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>صانع السيرة الذاتية الاحترافي - تطوير المهندس السوري محمد سليم القاق</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; color: #0f172a; margin: 0; padding: 0; overflow-x: hidden; }
+    .font-en { font-family: 'Inter', sans-serif; }
+    #cv-paper { width: 210mm; min-height: 297mm; background: #ffffff; box-shadow: 0 10px 30px rgba(0,0,0,0.12); position: relative; transform-origin: top center; }
+    #toast-box { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 9000; opacity: 0; pointer-events: none; transition: all 0.3s ease; white-space: nowrap; }
+    #toast-box.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media print {
+      body * { visibility: hidden; }
+      #cv-paper, #cv-paper * { visibility: visible; }
+      #cv-paper { position: absolute; left: 0; top: 0; width: 210mm !important; min-height: 297mm !important; box-shadow: none !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body class="pb-24">
+
+  <div id="toast-box">تم الحفظ بنجاح</div>
+
+  <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 font-extrabold text-sm">CV</div>
+        <div>
+          <h1 class="text-sm font-extrabold leading-tight">صانع السيرة الذاتية الاحترافي</h1>
+          <p class="text-[11px] text-teal-300 font-medium">تطوير المهندس السوري محمد سليم القاق</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openProfilesModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+          <span>📁</span>
+          <span id="current-profile-badge" class="max-w-[75px] truncate">السيرة 1</span>
+        </button>
+        <button type="button" onclick="openAboutModal()" class="bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">
+          الدعم الفني
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-slate-800/90 border-t border-slate-700/80 px-4 py-2">
+      <div class="max-w-3xl mx-auto">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <button type="button" onclick="toggleTipsPanel()" class="flex items-center gap-1.5 font-bold text-slate-200 hover:text-teal-300">
+            <span>قوة السيرة وجاهزية ATS:</span>
+            <span id="cv-score-text" class="text-teal-400 font-extrabold">0%</span>
+            <span class="text-[10px] bg-slate-700 px-1.5 py-0.5 rounded text-slate-300">نصائح ▼</span>
+          </button>
+          <span id="cv-score-label" class="text-[11px] text-amber-300 font-semibold">تحتاج إكمال البيانات</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+          <div id="cv-score-bar" class="h-full bg-gradient-to-l from-teal-400 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div id="ats-tips-panel" class="hidden mt-2 pt-2 border-t border-slate-700 text-[11px] text-slate-300 space-y-1"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-3 pt-3">
+    <div class="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 mb-3">
+      <button type="button" id="tab-btn-edit" onclick="switchMainTab('edit')" class="py-2.5 rounded-xl text-sm font-extrabold bg-slate-900 text-white shadow transition">
+        ✏️ إدخال وتعديل البيانات
+      </button>
+      <button type="button" id="tab-btn-preview" onclick="switchMainTab('preview')" class="py-2.5 rounded-xl text-sm font-extrabold text-slate-600 hover:bg-slate-100 transition">
+        📄 المعاينة وتحميل PDF
+      </button>
+    </div>
+
+    <section id="view-edit" class="space-y-3">
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold text-slate-600">أدوات سريعة:</span>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="fillDemoData()" class="text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-1.5 rounded-lg">✨ تعبئة مثال تجريبي</button>
+          <button type="button" onclick="resetCurrentCV()" class="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1.5 rounded-lg">🗑️ مسح الحقول</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs flex items-center justify-center">1</span>
+            المعلومات الشخصية والصورة
+          </h2>
+          <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-lg">
+            📷 رفع صورة
+            <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div id="photo-preview-row" class="hidden items-center gap-3 bg-slate-50 p-2 rounded-xl border border-slate-200">
+          <img id="editor-photo-thumb" src="" alt="صورة" class="w-12 h-12 rounded-full object-cover border border-slate-300" />
+          <div class="flex-1 text-xs text-slate-600">تم إرفاق الصورة الشخصية</div>
+          <button type="button" onclick="removePhoto()" class="text-xs text-rose-600 font-bold px-2 py-1">حذف</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">الاسم الكامل *</label>
+            <input id="inp-fullName" oninput="updateField('fullName', this.value)" type="text" placeholder="مثال: محمد سليم القاق" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">المسمى الوظيفي *</label>
+            <input id="inp-jobTitle" oninput="updateField('jobTitle', this.value)" type="text" placeholder="مثال: مهندس برمجيات / محاسب إداري" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">رقم الهاتف *</label>
+            <input id="inp-phone" oninput="updateField('phone', this.value)" type="tel" dir="ltr" placeholder="+963 994 782 834" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">البريد الإلكتروني *</label>
+            <input id="inp-email" oninput="updateField('email', this.value)" type="email" dir="ltr" placeholder="name@example.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">المدينة / البلد</label>
+            <input id="inp-location" oninput="updateField('location', this.value)" type="text" placeholder="سوريا" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">رابط LinkedIn أو معرض الأعمال</label>
+            <input id="inp-linkedin" oninput="updateField('linkedin', this.value)" type="text" dir="ltr" placeholder="linkedin.com/in/username" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs flex items-center justify-center">2</span>
+            النبذة المهنية (الملخص)
+          </h2>
+          <button type="button" onclick="openAiSummaryModal()" class="bg-gradient-to-l from-teal-600 to-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+            ✨ مساعد الصياغة الذكي
+          </button>
+        </div>
+        <textarea id="inp-summary" oninput="updateField('summary', this.value)" rows="3" placeholder="اكتب ملخصاً موجزاً عن خبراتك..." class="w-full rounded-xl border border-slate-300 p-3 text-sm"></textarea>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs flex items-center justify-center">3</span>
+            الخبرات العملية
+          </h2>
+          <button type="button" onclick="addExperience()" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">+ إضافة خبرة</button>
+        </div>
+        <div id="experience-list" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs flex items-center justify-center">4</span>
+            المؤهلات العلمية
+          </h2>
+          <button type="button" onclick="addEducation()" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">+ إضافة مؤهل</button>
+        </div>
+        <div id="education-list" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="border-b border-slate-100 pb-2">
+          <h2 class="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs flex items-center justify-center">5</span>
+            المهارات واللغات والدورات
+          </h2>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">المهارات المهنية والتقنية (افصل بينها بفاصلة)</label>
+          <input id="inp-skills" oninput="updateField('skills', this.value)" type="text" placeholder="إدارة المشاريع، Microsoft Excel، المحاسبة" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">اللغات ومستوى الإتقان</label>
+          <input id="inp-languages" oninput="updateField('languages', this.value)" type="text" placeholder="العربية (اللغة الأم)، الإنجليزية (جيد جداً)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">الدورات التدريبية والشهادات</label>
+          <textarea id="inp-courses" oninput="updateField('courses', this.value)" rows="2" placeholder="شهادة إدارة المشاريع الاحترافية PMP..." class="w-full rounded-xl border border-slate-300 p-2.5 text-sm"></textarea>
+        </div>
+      </div>
+
+      <button type="button" onclick="switchMainTab('preview')" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold py-3.5 rounded-2xl shadow-lg text-sm">
+        معاينة السيرة الذاتية وتصديرها PDF ⬅️
+      </button>
+    </section>
+
+    <section id="view-preview" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-slate-700">اختر القالب الاحترافي:</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-500">لغة القالب:</span>
+            <button type="button" onclick="setCvLang('ar')" id="lang-btn-ar" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">عربي</button>
+            <button type="button" onclick="setCvLang('en')" id="lang-btn-en" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">English</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" onclick="setTemplate('modern')" id="tpl-btn-modern" class="tpl-btn border-2 border-teal-600 bg-teal-50 text-teal-900 rounded-xl p-2 text-xs font-extrabold text-center">عصري (Modern)</button>
+          <button type="button" onclick="setTemplate('ats')" id="tpl-btn-ats" class="tpl-btn border border-slate-200 bg-slate-50 text-slate-700 rounded-xl p-2 text-xs font-extrabold text-center">ATS قياسي 100%</button>
+          <button type="button" onclick="setTemplate('executive')" id="tpl-btn-executive" class="tpl-btn border border-slate-200 bg-slate-50 text-slate-700 rounded-xl p-2 text-xs font-extrabold text-center">تنفيذي (Executive)</button>
+          <button type="button" onclick="setTemplate('creative')" id="tpl-btn-creative" class="tpl-btn border border-slate-200 bg-slate-50 text-slate-700 rounded-xl p-2 text-xs font-extrabold text-center">إبداعي (Sidebar)</button>
+        </div>
+
+        <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+          <span class="text-xs font-bold text-slate-600">لون الهوية البصرية:</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="setAccentColor('#0f766e')" class="w-6 h-6 rounded-full bg-[#0f766e] border-2 border-white shadow"></button>
+            <button type="button" onclick="setAccentColor('#1e3a8a')" class="w-6 h-6 rounded-full bg-[#1e3a8a] border-2 border-white shadow"></button>
+            <button type="button" onclick="setAccentColor('#0f172a')" class="w-6 h-6 rounded-full bg-[#0f172a] border-2 border-white shadow"></button>
+            <button type="button" onclick="setAccentColor('#991b1b')" class="w-6 h-6 rounded-full bg-[#991b1b] border-2 border-white shadow"></button>
+            <button type="button" onclick="setAccentColor('#4338ca')" class="w-6 h-6 rounded-full bg-[#4338ca] border-2 border-white shadow"></button>
+            <input type="color" id="custom-color-picker" onchange="setAccentColor(this.value)" value="#0f766e" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="exportToPDF('download')" class="bg-rose-600 hover:bg-rose-500 text-white font-extrabold py-3 px-4 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5">
+          <span>📥</span><span>تحميل ملف PDF</span>
+        </button>
+        <button type="button" onclick="exportToPDF('share')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 px-4 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5">
+          <span>📤</span><span>مشاركة PDF مباشرة</span>
+        </button>
+      </div>
+
+      <div class="bg-slate-200/80 rounded-2xl p-2 border border-slate-300 overflow-hidden">
+        <p class="text-[11px] text-center text-slate-600 font-semibold mb-1.5">معاينة حية بمقاس A4 القياسي للطباعة</p>
+        <div id="a4-outer" class="w-full flex justify-center overflow-hidden">
+          <div id="cv-paper"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-6 bg-slate-900 text-slate-300 rounded-2xl p-4 text-center shadow-sm border border-slate-800">
+      <p class="text-xs text-slate-400">هذا البرنامج من تطوير</p>
+      <p class="text-sm font-extrabold text-white mt-0.5">المهندس السوري محمد سليم القاق</p>
+      <div class="mt-2 flex items-center justify-center gap-3 text-xs">
+        <a href="tel:0994782834" class="text-teal-300 hover:underline font-bold" dir="ltr">📞 0994782834</a>
+        <span>•</span>
+        <a href="https://wa.me/963994782834" target="_blank" class="text-emerald-400 hover:underline font-bold">💬 واتساب الدعم الفني</a>
+      </div>
+    </footer>
+  </main>
+
+  <div id="modal-about" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-slate-900 text-base">حول التطبيق والدعم الفني</h3>
+        <button type="button" onclick="closeModal('modal-about')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <div class="bg-slate-900 text-white rounded-2xl p-4 text-center space-y-1.5">
+        <p class="text-xs text-teal-300 font-semibold">تطبيق صانع السيرة الذاتية الاحترافي (Pro CV Maker)</p>
+        <p class="text-xs text-slate-300 pt-1">هذا البرنامج من تطوير</p>
+        <p class="text-lg font-extrabold text-white">المهندس السوري محمد سليم القاق</p>
+        <p class="text-sm text-teal-300 font-bold pt-1" dir="ltr">رقم الدعم الفني للتواصل: 0994782834</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <a href="tel:0994782834" class="bg-slate-900 text-white text-center font-bold py-2.5 rounded-xl text-xs">📞 اتصال مباشر</a>
+        <a href="https://wa.me/963994782834" target="_blank" class="bg-emerald-600 text-white text-center font-bold py-2.5 rounded-xl text-xs">💬 مراسلة واتساب</a>
+      </div>
+      <div class="border-t border-slate-100 pt-3 space-y-2">
+        <p class="text-xs font-bold text-slate-700">النسخ الاحتياطي واستعادة البيانات (JSON):</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportBackupJSON()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs">⬇️ تصدير نسخة</button>
+          <label class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs text-center cursor-pointer">
+            ⬆️ استيراد نسخة
+            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-profiles" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-slate-900 text-base">إدارة ملفات السيرة الذاتية</h3>
+        <button type="button" onclick="closeModal('modal-profiles')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <div id="profiles-list-container" class="space-y-2 max-h-64 overflow-y-auto"></div>
+      <button type="button" onclick="createNewProfile()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold py-2.5 rounded-xl text-xs">+ إنشاء سيرة ذاتية جديدة</button>
+    </div>
+  </div>
+
+  <div id="modal-ai-summary" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="font-extrabold text-slate-900 text-sm">✨ مساعد الصياغة الذكي للنبذة المهنية</h3>
+        <button type="button" onclick="closeModal('modal-ai-summary')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <div id="ai-suggestions-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'alkaq_pro_cv_app_v3';
+    function defaultCVData(name = 'السيرة الذاتية 1') {
+      return {
+        id: 'cv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        profileName: name, template: 'modern', cvLang: 'ar', accentColor: '#0f766e',
+        photo: '', fullName: '', jobTitle: '', phone: '', email: '', location: '', linkedin: '', summary: '',
+        experiences: [{ id: 1, role: '', company: '', period: '', desc: '' }],
+        educations: [{ id: 1, degree: '', school: '', year: '' }],
+        skills: '', languages: '', courses: ''
+      };
+    }
+
+    let appState = { activeId: null, profiles: [] };
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            appState = parsed;
+            if (!appState.profiles.find(p => p.id === appState.activeId)) appState.activeId = appState.profiles[0].id;
+            return;
+          }
+        }
+      } catch (e) {}
+      const initial = defaultCVData('السيرة الذاتية الأساسية');
+      appState = { activeId: initial.id, profiles: [initial] };
+      saveState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+    }
+
+    function getActiveCV() {
+      return appState.profiles.find(p => p.id === appState.activeId) || appState.profiles[0];
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show'), 2500);
+    }
+
+    function openAboutModal() { document.getElementById('modal-about').classList.replace('hidden', 'flex'); }
+    function closeModal(id) { document.getElementById(id).classList.replace('flex', 'hidden'); }
+    function toggleTipsPanel() { document.getElementById('ats-tips-panel').classList.toggle('hidden'); }
+
+    function switchMainTab(tab) {
+      const editView = document.getElementById('view-edit');
+      const prevView = document.getElementById('view-preview');
+      const btnEdit = document.getElementById('tab-btn-edit');
+      const btnPrev = document.getElementById('tab-btn-preview');
+      if (tab === 'edit') {
+        editView.classList.remove('hidden');
+        prevView.classList.add('hidden');
+        btnEdit.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-slate-900 text-white shadow transition';
+        btnPrev.className = 'py-2.5 rounded-xl text-sm font-extrabold text-slate-600 hover:bg-slate-100 transition';
+      } else {
+        editView.classList.add('hidden');
+        prevView.classList.remove('hidden');
+        btnPrev.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-slate-900 text-white shadow transition';
+        btnEdit.className = 'py-2.5 rounded-xl text-sm font-extrabold text-slate-600 hover:bg-slate-100 transition';
+        renderPreview();
+        scaleA4Preview();
+      }
+    }
+
+    function populateEditor() {
+      const cv = getActiveCV();
+      document.getElementById('current-profile-badge').textContent = cv.profileName || 'السيرة 1';
+      document.getElementById('inp-fullName').value = cv.fullName || '';
+      document.getElementById('inp-jobTitle').value = cv.jobTitle || '';
+      document.getElementById('inp-phone').value = cv.phone || '';
+      document.getElementById('inp-email').value = cv.email || '';
+      document.getElementById('inp-location').value = cv.location || '';
+      document.getElementById('inp-linkedin').value = cv.linkedin || '';
+      document.getElementById('inp-summary').value = cv.summary || '';
+      document.getElementById('inp-skills').value = cv.skills || '';
+      document.getElementById('inp-languages').value = cv.languages || '';
+      document.getElementById('inp-courses').value = cv.courses || '';
+
+      const photoRow = document.getElementById('photo-preview-row');
+      if (cv.photo) {
+        document.getElementById('editor-photo-thumb').src = cv.photo;
+        photoRow.classList.replace('hidden', 'flex');
+      } else {
+        photoRow.classList.replace('flex', 'hidden');
+      }
+      renderExperiencesEditor();
+      renderEducationsEditor();
+      updateScore();
+    }
+
+    function updateField(key, value) { const cv = getActiveCV(); cv[key] = value; saveState(); updateScore(); }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 300;
+          let w = img.width, h = img.height;
+          if (w > h && w > maxDim) { h *= maxDim / w; w = maxDim; }
+          else if (h > maxDim) { w *= maxDim / h; h = maxDim; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          updateField('photo', canvas.toDataURL('image/jpeg', 0.82));
+          populateEditor();
+          showToast('تم تحديث الصورة الشخصية');
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePhoto() { updateField('photo', ''); populateEditor(); showToast('تم حذف الصورة'); }
+
+    function renderExperiencesEditor() {
+      const cv = getActiveCV();
+      const container = document.getElementById('experience-list');
+      container.innerHTML = '';
+      cv.experiences.forEach((exp, idx) => {
+        const div = document.createElement('div');
+        div.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2';
+        div.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-700">الخبرة #${idx + 1}</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="enhanceExperienceAI(${idx})" class="text-[11px] font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md">✨ صياغة احترافية</button>
+              ${cv.experiences.length > 1 ? `<button type="button" onclick="removeExperience(${idx})" class="text-xs text-rose-600 font-bold">حذف</button>` : ''}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" value="${escapeAttr(exp.role)}" oninput="updateExp(${idx}, 'role', this.value)" placeholder="المسمى الوظيفي" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+            <input type="text" value="${escapeAttr(exp.company)}" oninput="updateExp(${idx}, 'company', this.value)" placeholder="اسم الشركة / الجهة" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+          </div>
+          <input type="text" value="${escapeAttr(exp.period)}" oninput="updateExp(${idx}, 'period', this.value)" placeholder="الفترة الزمنية" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+          <textarea rows="2" oninput="updateExp(${idx}, 'desc', this.value)" placeholder="أبرز المهام والإنجازات..." class="w-full rounded-lg border border-slate-300 p-2 text-xs bg-white">${escapeHTML(exp.desc)}</textarea>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function addExperience() { getActiveCV().experiences.push({ id: Date.now(), role: '', company: '', period: '', desc: '' }); saveState(); renderExperiencesEditor(); }
+    function removeExperience(idx) { getActiveCV().experiences.splice(idx, 1); saveState(); renderExperiencesEditor(); updateScore(); }
+    function updateExp(idx, field, val) { getActiveCV().experiences[idx][field] = val; saveState(); updateScore(); }
+
+    function renderEducationsEditor() {
+      const cv = getActiveCV();
+      const container = document.getElementById('education-list');
+      container.innerHTML = '';
+      cv.educations.forEach((edu, idx) => {
+        const div = document.createElement('div');
+        div.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2';
+        div.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-700">المؤهل #${idx + 1}</span>
+            ${cv.educations.length > 1 ? `<button type="button" onclick="removeEducation(${idx})" class="text-xs text-rose-600 font-bold">حذف</button>` : ''}
+          </div>
+          <input type="text" value="${escapeAttr(edu.degree)}" oninput="updateEdu(${idx}, 'degree', this.value)" placeholder="الدرجة العلمية / التخصص" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" value="${escapeAttr(edu.school)}" oninput="updateEdu(${idx}, 'school', this.value)" placeholder="الجامعة / المعهد" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+            <input type="text" value="${escapeAttr(edu.year)}" oninput="updateEdu(${idx}, 'year', this.value)" placeholder="سنة التخرج" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function addEducation() { getActiveCV().educations.push({ id: Date.now(), degree: '', school: '', year: '' }); saveState(); renderEducationsEditor(); }
+    function removeEducation(idx) { getActiveCV().educations.splice(idx, 1); saveState(); renderEducationsEditor(); updateScore(); }
+    function updateEdu(idx, field, val) { getActiveCV().educations[idx][field] = val; saveState(); updateScore(); }
+
+    function openAiSummaryModal() {
+      const role = getActiveCV().jobTitle || 'متخصص محترف';
+      const suggestions = [
+        { title: 'أسلوب قيادي واحترافي', text: `${role} يمتلك خبرة عملية واسعة في تخطيط وتنفيذ المشاريع وتحسين كفاءة العمليات التشغيلية وقيادة فرق العمل لتحقيق الأهداف المؤسسية بأعلى معايير الجودة.` },
+        { title: 'أسلوب تقني متوافق مع ATS', text: `${role} ذو كفاءة عالية وخبرة مثبتة في إدارة المهام اليومية وتحليل البيانات وتطوير الحلول العملية والالتزام بالمواعيد النهائية لتحقيق نتائج ملموسة.` },
+        { title: 'English Summary (ATS Ready)', text: `Results-driven ${getActiveCV().jobTitle || 'Professional'} with proven expertise in streamlining workflows, delivering high-quality outcomes, and driving operational excellence.` }
+      ];
+      document.getElementById('ai-suggestions-list').innerHTML = suggestions.map((s, i) => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+          <div class="text-xs font-extrabold text-teal-800">${s.title}</div>
+          <p class="text-xs text-slate-700 leading-relaxed">${s.text}</p>
+          <button type="button" onclick="applyAiSummary(${i})" class="bg-teal-600 text-white text-[11px] font-bold px-3 py-1 rounded-lg">اعتماد</button>
+        </div>
+      `).join('');
+      window._aiSummaryOptions = suggestions;
+      document.getElementById('modal-ai-summary').classList.replace('hidden', 'flex');
+    }
+
+    function applyAiSummary(idx) {
+      const chosen = window._aiSummaryOptions[idx];
+      if (chosen) {
+        updateField('summary', chosen.text);
+        document.getElementById('inp-summary').value = chosen.text;
+        closeModal('modal-ai-summary');
+        showToast('تم تطبيق الصياغة بنجاح ✨');
+      }
+    }
+
+    function enhanceExperienceAI(idx) {
+      const exp = getActiveCV().experiences[idx];
+      const roleName = exp.role || 'المسؤوليات الوظيفية';
+      exp.desc = `• الإشراف الكامل على تنفيذ مهام ${roleName} وفق أعلى معايير الجودة والانضباط.\n• تحسين سير العمل ورفع إنتاجية الفريق وتقليل الأخطاء التشغيلية.\n• إعداد التقارير الدورية والتنسيق الفعّال مع الإدارة لتحقيق الأهداف.`;
+      saveState(); renderExperiencesEditor(); updateScore();
+      showToast('تم تحسين وصف الخبرة ✨');
+    }
+
+    function updateScore() {
+      const cv = getActiveCV();
+      let score = 0; const tips = [];
+      if (cv.fullName.trim()) score += 15; else tips.push('• أضف الاسم الكامل (+15%)');
+      if (cv.jobTitle.trim()) score += 15; else tips.push('• أضف المسمى الوظيفي (+15%)');
+      if (cv.phone.trim()) score += 10; else tips.push('• أضف رقم الهاتف (+10%)');
+      if (cv.email.trim()) score += 10; else tips.push('• أضف البريد الإلكتروني (+10%)');
+      if (cv.summary.trim().length > 25) score += 15; else tips.push('• اكتب نبذة مهنية واضحة (+15%)');
+      if (cv.experiences.some(e => e.role.trim() && e.company.trim())) score += 15; else tips.push('• أضف خبرة عملية (+15%)');
+      if (cv.educations.some(e => e.degree.trim())) score += 10; else tips.push('• أضف المؤهل العلمي (+10%)');
+      if (cv.skills.trim()) score += 10; else tips.push('• أضف مهاراتك (+10%)');
+
+      document.getElementById('cv-score-text').textContent = score + '%';
+      document.getElementById('cv-score-bar').style.width = score + '%';
+      const labelEl = document.getElementById('cv-score-label');
+      labelEl.textContent = score >= 85 ? 'ممتازة وجاهزة ✅' : (score >= 50 ? 'جيدة' : 'تحتاج إكمال البيانات');
+      document.getElementById('ats-tips-panel').innerHTML = tips.length ? tips.map(t => `<div>${t}</div>`).join('') : '<div class="text-emerald-300 font-bold">🎉 سيرتك الذاتية مكتملة!</div>';
+    }
+
+    function openProfilesModal() {
+      document.getElementById('profiles-list-container').innerHTML = appState.profiles.map(p => {
+        const isActive = p.id === appState.activeId;
+        return `
+          <div class="p-3 rounded-xl border ${isActive ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-slate-50'} flex items-center justify-between gap-2">
+            <div onclick="selectProfile('${p.id}')" class="flex-1 cursor-pointer">
+              <div class="text-xs font-extrabold text-slate-900">${escapeHTML(p.profileName)} ${isActive ? '(النشطة)' : ''}</div>
+              <div class="text-[11px] text-slate-500">${escapeHTML(p.fullName || 'بدون اسم')}</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="duplicateProfile('${p.id}')" class="px-2 py-1 rounded bg-white border text-xs">📑</button>
+              ${appState.profiles.length > 1 ? `<button type="button" onclick="deleteProfile('${p.id}')" class="px-2 py-1 rounded bg-white border text-rose-600 text-xs">🗑️</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+      document.getElementById('modal-profiles').classList.replace('hidden', 'flex');
+    }
+
+    function selectProfile(id) { appState.activeId = id; saveState(); populateEditor(); closeModal('modal-profiles'); }
+    function createNewProfile() { const n = defaultCVData('السيرة الذاتية ' + (appState.profiles.length + 1)); appState.profiles.push(n); appState.activeId = n.id; saveState(); populateEditor(); closeModal('modal-profiles'); }
+    function duplicateProfile(id) { const o = appState.profiles.find(p => p.id === id); if (!o) return; const c = JSON.parse(JSON.stringify(o)); c.id = 'cv_' + Date.now(); c.profileName += ' (نسخة)'; appState.profiles.push(c); appState.activeId = c.id; saveState(); populateEditor(); openProfilesModal(); }
+    function deleteProfile(id) { if (appState.profiles.length <= 1) return; appState.profiles = appState.profiles.filter(p => p.id !== id); if (appState.activeId === id) appState.activeId = appState.profiles[0].id; saveState(); populateEditor(); openProfilesModal(); }
+
+    function fillDemoData() {
+      const cv = getActiveCV();
+      cv.fullName = 'محمد سليم القاق';
+      cv.jobTitle = 'مهندس برمجيات ومطور أنظمة محاسبية ERP';
+      cv.phone = '+963 994 782 834';
+      cv.email = 'm.alkaq.dev@example.com';
+      cv.location = 'سوريا';
+      cv.linkedin = 'linkedin.com/in/mohammad-alkaq';
+      cv.summary = 'مهندس برمجيات ومطور أنظمة محاسبية وإدارية متكاملة بخبرة عملية واسعة في تحليل وتصميم البرمجيات وبناء تطبيقات الهاتف والويب وحلول إدارة المستودعات والإنتاج الصناعي.';
+      cv.experiences = [{ id: 1, role: 'مطور أنظمة محاسبية ومستودعات (ERP)', company: 'مشاريع مستقلة وحلول برمجية', period: '2023 - الحاضر', desc: '• تصميم وتطوير منظومة القاق ERP للمحاسبة والمستودعات والتصنيع.\n• بناء تطبيقات هاتف وتطبيقات ويب تعمل بدون إنترنت.' }];
+      cv.educations = [{ id: 1, degree: 'إجازة في الهندسة', school: 'الجامعة', year: '2020' }];
+      cv.skills = 'تطوير تطبيقات الويب والهاتف، أنظمة ERP والمحاسبة، تحليل البيانات، Microsoft Excel المتقدم، إدارة المشاريع';
+      cv.languages = 'العربية (اللغة الأم)، الإنجليزية (جيد جداً)';
+      cv.courses = 'تطوير تطبيقات الويب الحديثة • تصميم قواعد البيانات والأنظمة المحاسبية';
+      saveState(); populateEditor(); showToast('تمت تعبئة المثال التجريبي');
+    }
+
+    function resetCurrentCV() { const cv = getActiveCV(); const f = defaultCVData(cv.profileName); f.id = cv.id; const idx = appState.profiles.findIndex(p => p.id === cv.id); appState.profiles[idx] = f; saveState(); populateEditor(); showToast('تم مسح الحقول'); }
+    function exportBackupJSON() { const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ProCV_Backup_Alkaq.json'; a.click(); }
+    function importBackupJSON(e) { const file = e.target.files[0]; if (!file) return; const r = new FileReader(); r.onload = ev => { try { const imp = JSON.parse(ev.target.result); if (imp && Array.isArray(imp.profiles)) { appState = imp; saveState(); populateEditor(); closeModal('modal-about'); showToast('تمت الاستعادة'); } } catch (err) {} }; r.readAsText(file); }
+
+    function setTemplate(tpl) { getActiveCV().template = tpl; saveState(); renderPreview(); }
+    function setCvLang(lang) { getActiveCV().cvLang = lang; saveState(); renderPreview(); }
+    function setAccentColor(color) { getActiveCV().accentColor = color; document.getElementById('custom-color-picker').value = color; saveState(); renderPreview(); }
+
+    function renderPreview() {
+      const cv = getActiveCV();
+      const isEn = cv.cvLang === 'en';
+      const dir = isEn ? 'ltr' : 'rtl';
+      const align = isEn ? 'text-left' : 'text-right';
+      const fontClass = isEn ? 'font-en' : '';
+      const color = cv.accentColor || '#0f766e';
+
+      document.getElementById('lang-btn-ar').className = !isEn ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white' : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      document.getElementById('lang-btn-en').className = isEn ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white' : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+
+      ['modern', 'ats', 'executive', 'creative'].forEach(t => {
+        document.getElementById('tpl-btn-' + t).className = cv.template === t
+          ? 'tpl-btn border-2 border-teal-600 bg-teal-50 text-teal-900 rounded-xl p-2 text-xs font-extrabold text-center'
+          : 'tpl-btn border border-slate-200 bg-slate-50 text-slate-700 rounded-xl p-2 text-xs font-extrabold text-center';
+      });
+
+      const L = isEn
+        ? { summary: 'PROFESSIONAL SUMMARY', experience: 'WORK EXPERIENCE', education: 'EDUCATION', skills: 'CORE SKILLS', languages: 'LANGUAGES', courses: 'CERTIFICATIONS', nameFallback: 'YOUR FULL NAME', titleFallback: 'Job Title' }
+        : { summary: 'النبذة المهنية', experience: 'الخبرات العملية', education: 'المؤهلات العلمية', skills: 'المهارات المهنية', languages: 'اللغات', courses: 'الدورات والشهادات', nameFallback: 'الاسم الكامل', titleFallback: 'المسمى الوظيفي' };
+
+      const fullName = escapeHTML(cv.fullName || L.nameFallback);
+      const jobTitle = escapeHTML(cv.jobTitle || L.titleFallback);
+      const skillsArr = (cv.skills || '').split(/[,،\n]+/).map(s => s.trim()).filter(Boolean);
+
+      const expHTML = cv.experiences.filter(e => e.role || e.company || e.desc).map(e => `
+        <div class="mb-3.5">
+          <div class="flex justify-between items-baseline gap-2">
+            <h4 class="font-bold text-slate-900 text-[13.5px]">${escapeHTML(e.role)}</h4>
+            <span class="text-[11.5px] font-semibold text-slate-500">${escapeHTML(e.period)}</span>
+          </div>
+          <div class="text-[12.5px] font-semibold mb-1" style="color:${color}">${escapeHTML(e.company)}</div>
+          <p class="text-[12px] text-slate-700 leading-relaxed whitespace-pre-line">${escapeHTML(e.desc)}</p>
+        </div>`).join('');
+
+      const eduHTML = cv.educations.filter(e => e.degree || e.school).map(e => `
+        <div class="mb-2.5 flex justify-between items-baseline gap-2">
+          <div>
+            <div class="font-bold text-slate-900 text-[13px]">${escapeHTML(e.degree)}</div>
+            <div class="text-[12px] text-slate-600">${escapeHTML(e.school)}</div>
+          </div>
+          <span class="text-[11.5px] font-semibold text-slate-500">${escapeHTML(e.year)}</span>
+        </div>`).join('');
+
+      const contactItems = [
+        cv.phone ? `<span>📞 <span dir="ltr">${escapeHTML(cv.phone)}</span></span>` : '',
+        cv.email ? `<span>✉️ <span dir="ltr">${escapeHTML(cv.email)}</span></span>` : '',
+        cv.location ? `<span>📍 ${escapeHTML(cv.location)}</span>` : '',
+        cv.linkedin ? `<span>🔗 <span dir="ltr">${escapeHTML(cv.linkedin)}</span></span>` : ''
+      ].filter(Boolean).join(' &nbsp;|&nbsp; ');
+
+      const paper = document.getElementById('cv-paper');
+      paper.setAttribute('dir', dir);
+      paper.className = `${align} ${fontClass} text-slate-800`;
+
+      if (cv.template === 'ats') {
+        paper.innerHTML = `<div class="p-10 space-y-5">
+          <div class="border-b-2 border-slate-900 pb-3 text-center">
+            <h1 class="text-2xl font-extrabold text-slate-950 uppercase">${fullName}</h1>
+            <p class="text-sm font-bold text-slate-700 mt-1">${jobTitle}</p>
+            <div class="text-[11.5px] text-slate-600 mt-2">${contactItems}</div>
+          </div>
+          ${cv.summary ? `<div><h3 class="text-xs font-extrabold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-2">${L.summary}</h3><p class="text-[12.5px] leading-relaxed">${escapeHTML(cv.summary)}</p></div>` : ''}
+          ${expHTML ? `<div><h3 class="text-xs font-extrabold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-2.5">${L.experience}</h3>${expHTML}</div>` : ''}
+          ${eduHTML ? `<div><h3 class="text-xs font-extrabold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-2">${L.education}</h3>${eduHTML}</div>` : ''}
+          ${skillsArr.length ? `<div><h3 class="text-xs font-extrabold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-1.5">${L.skills}</h3><p class="text-[12.5px]">${skillsArr.map(escapeHTML).join(' • ')}</p></div>` : ''}
+          ${cv.languages ? `<div><h3 class="text-xs font-extrabold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-1.5">${L.languages}</h3><p class="text-[12.5px]">${escapeHTML(cv.languages)}</p></div>` : ''}
+          ${cv.courses ? `<div><h3 class="text-xs font-extrabold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-1.5">${L.courses}</h3><p class="text-[12.5px] whitespace-pre-line">${escapeHTML(cv.courses)}</p></div>` : ''}
+        </div>`;
+        return;
+      }
+
+      if (cv.template === 'executive') {
+        paper.innerHTML = `<div class="p-10 space-y-5">
+          <div class="flex items-center justify-between border-b-4 pb-4" style="border-color:${color}">
+            <div>
+              <h1 class="text-3xl font-extrabold text-slate-900">${fullName}</h1>
+              <p class="text-base font-bold mt-1" style="color:${color}">${jobTitle}</p>
+              <div class="text-[11.5px] text-slate-600 mt-2">${contactItems}</div>
+            </div>
+            ${cv.photo ? `<img src="${cv.photo}" class="w-24 h-24 rounded-2xl object-cover border-2" style="border-color:${color}" />` : ''}
+          </div>
+          ${cv.summary ? `<div class="bg-slate-50 p-3.5 rounded-xl border-r-4" style="border-color:${color}"><h3 class="text-xs font-extrabold uppercase mb-1" style="color:${color}">${L.summary}</h3><p class="text-[12.5px] leading-relaxed">${escapeHTML(cv.summary)}</p></div>` : ''}
+          ${expHTML ? `<div><h3 class="text-sm font-extrabold pb-1 mb-3 border-b" style="color:${color}; border-color:${color}33">${L.experience}</h3>${expHTML}</div>` : ''}
+          <div class="grid grid-cols-2 gap-6">
+            ${eduHTML ? `<div><h3 class="text-sm font-extrabold pb-1 mb-2.5 border-b" style="color:${color}; border-color:${color}33">${L.education}</h3>${eduHTML}</div>` : ''}
+            <div class="space-y-4">
+              ${skillsArr.length ? `<div><h3 class="text-sm font-extrabold pb-1 mb-2 border-b" style="color:${color}; border-color:${color}33">${L.skills}</h3><div class="flex flex-wrap gap-1.5">${skillsArr.map(s => `<span class="px-2.5 py-0.5 rounded-md text-[11.5px] font-bold bg-slate-100">${escapeHTML(s)}</span>`).join('')}</div></div>` : ''}
+              ${cv.languages ? `<div><h3 class="text-sm font-extrabold pb-1 mb-1.5 border-b" style="color:${color}; border-color:${color}33">${L.languages}</h3><p class="text-[12px]">${escapeHTML(cv.languages)}</p></div>` : ''}
+            </div>
+          </div>
+          ${cv.courses ? `<div><h3 class="text-sm font-extrabold pb-1 mb-1.5 border-b" style="color:${color}; border-color:${color}33">${L.courses}</h3><p class="text-[12px] whitespace-pre-line">${escapeHTML(cv.courses)}</p></div>` : ''}
+        </div>`;
+        return;
+      }
+
+      if (cv.template === 'creative') {
+        paper.innerHTML = `<div class="grid grid-cols-12 min-h-[297mm]">
+          <div class="col-span-4 text-white p-6 space-y-5" style="background-color:${color}">
+            <div class="text-center">
+              ${cv.photo ? `<img src="${cv.photo}" class="w-28 h-28 rounded-full object-cover mx-auto border-4 border-white/30 mb-3" />` : ''}
+              <h1 class="text-xl font-extrabold">${fullName}</h1>
+              <p class="text-xs text-white/85 font-semibold mt-1">${jobTitle}</p>
+            </div>
+            <div class="border-t border-white/20 pt-4 space-y-2 text-[11.5px]">
+              ${cv.phone ? `<div dir="ltr" class="${align}">📞 ${escapeHTML(cv.phone)}</div>` : ''}
+              ${cv.email ? `<div dir="ltr" class="${align} break-all">✉️ ${escapeHTML(cv.email)}</div>` : ''}
+              ${cv.location ? `<div>📍 ${escapeHTML(cv.location)}</div>` : ''}
+              ${cv.linkedin ? `<div dir="ltr" class="${align} break-all">🔗 ${escapeHTML(cv.linkedin)}</div>` : ''}
+            </div>
+            ${skillsArr.length ? `<div class="border-t border-white/20 pt-4"><h3 class="text-xs font-extrabold uppercase mb-2 text-white/90">${L.skills}</h3><div class="flex flex-wrap gap-1.5">${skillsArr.map(s => `<span class="bg-white/15 px-2 py-0.5 rounded text-[11px] font-semibold">${escapeHTML(s)}</span>`).join('')}</div></div>` : ''}
+            ${cv.languages ? `<div class="border-t border-white/20 pt-4"><h3 class="text-xs font-extrabold uppercase mb-1.5 text-white/90">${L.languages}</h3><p class="text-[11.5px] text-white/90">${escapeHTML(cv.languages)}</p></div>` : ''}
+          </div>
+          <div class="col-span-8 p-8 space-y-5 bg-white">
+            ${cv.summary ? `<div><h3 class="text-sm font-extrabold uppercase pb-1 mb-2 border-b-2" style="color:${color}; border-color:${color}">${L.summary}</h3><p class="text-[12.5px] leading-relaxed">${escapeHTML(cv.summary)}</p></div>` : ''}
+            ${expHTML ? `<div><h3 class="text-sm font-extrabold uppercase pb-1 mb-3 border-b-2" style="color:${color}; border-color:${color}">${L.experience}</h3>${expHTML}</div>` : ''}
+            ${eduHTML ? `<div><h3 class="text-sm font-extrabold uppercase pb-1 mb-2.5 border-b-2" style="color:${color}; border-color:${color}">${L.education}</h3>${eduHTML}</div>` : ''}
+            ${cv.courses ? `<div><h3 class="text-sm font-extrabold uppercase pb-1 mb-2 border-b-2" style="color:${color}; border-color:${color}">${L.courses}</h3><p class="text-[12px] whitespace-pre-line">${escapeHTML(cv.courses)}</p></div>` : ''}
+          </div>
+        </div>`;
+        return;
+      }
+
+      paper.innerHTML = `<div>
+        <div class="p-8 text-white flex items-center gap-5" style="background-color:${color}">
+          ${cv.photo ? `<img src="${cv.photo}" class="w-24 h-24 rounded-2xl object-cover border-2 border-white/40 shrink-0" />` : ''}
+          <div class="flex-1">
+            <h1 class="text-2xl font-extrabold">${fullName}</h1>
+            <p class="text-sm text-white/90 font-semibold mt-1">${jobTitle}</p>
+            <div class="text-[11.5px] text-white/85 mt-2.5 flex flex-wrap gap-x-3 gap-y-1">
+              ${cv.phone ? `<span dir="ltr">📞 ${escapeHTML(cv.phone)}</span>` : ''}
+              ${cv.email ? `<span dir="ltr">✉️ ${escapeHTML(cv.email)}</span>` : ''}
+              ${cv.location ? `<span>📍 ${escapeHTML(cv.location)}</span>` : ''}
+              ${cv.linkedin ? `<span dir="ltr">🔗 ${escapeHTML(cv.linkedin)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="p-8 space-y-5">
+          ${cv.summary ? `<div><h3 class="text-sm font-extrabold pb-1 mb-2 border-b-2" style="color:${color}; border-color:${color}33">${L.summary}</h3><p class="text-[12.5px] leading-relaxed">${escapeHTML(cv.summary)}</p></div>` : ''}
+          ${expHTML ? `<div><h3 class="text-sm font-extrabold pb-1 mb-3 border-b-2" style="color:${color}; border-color:${color}33">${L.experience}</h3>${expHTML}</div>` : ''}
+          ${eduHTML ? `<div><h3 class="text-sm font-extrabold pb-1 mb-2.5 border-b-2" style="color:${color}; border-color:${color}33">${L.education}</h3>${eduHTML}</div>` : ''}
+          ${skillsArr.length ? `<div><h3 class="text-sm font-extrabold pb-1 mb-2 border-b-2" style="color:${color}; border-color:${color}33">${L.skills}</h3><div class="flex flex-wrap gap-1.5">${skillsArr.map(s => `<span class="px-2.5 py-1 rounded-lg text-[11.5px] font-bold" style="background-color:${color}15; color:${color}">${escapeHTML(s)}</span>`).join('')}</div></div>` : ''}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${cv.languages ? `<div><h3 class="text-sm font-extrabold pb-1 mb-1.5 border-b-2" style="color:${color}; border-color:${color}33">${L.languages}</h3><p class="text-[12px]">${escapeHTML(cv.languages)}</p></div>` : ''}
+            ${cv.courses ? `<div><h3 class="text-sm font-extrabold pb-1 mb-1.5 border-b-2" style="color:${color}; border-color:${color}33">${L.courses}</h3><p class="text-[12px] whitespace-pre-line">${escapeHTML(cv.courses)}</p></div>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function scaleA4Preview() {
+      const outer = document.getElementById('a4-outer');
+      const paper = document.getElementById('cv-paper');
+      if (!outer || !paper) return;
+      const availableWidth = outer.clientWidth;
+      if (availableWidth < 794) {
+        const scale = availableWidth / 794;
+        paper.style.transform = `scale(${scale})`;
+        outer.style.height = (paper.offsetHeight * scale) + 'px';
+      } else {
+        paper.style.transform = 'none';
+        outer.style.height = 'auto';
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('view-preview').classList.contains('hidden')) scaleA4Preview();
+    });
+
+    async function exportToPDF(mode = 'download') {
+      const cv = getActiveCV();
+      const paper = document.getElementById('cv-paper');
+      const outer = document.getElementById('a4-outer');
+      const fileName = (cv.fullName ? cv.fullName.trim().replace(/\s+/g, '_') : 'My_CV') + '_CV.pdf';
+      showToast('جاري تجهيز ملف PDF...');
+
+      const prevTransform = paper.style.transform;
+      const prevHeight = outer.style.height;
+      paper.style.transform = 'none';
+      outer.style.height = 'auto';
+
+      const opt = { margin: 0, filename: fileName, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
+      try {
+        if (window.AndroidBridge && window.AndroidBridge.savePdf) {
+          const dataUri = await html2pdf().set(opt).from(paper).outputPdf('datauristring');
+          window.AndroidBridge.savePdf(dataUri, fileName);
+        } else if (mode === 'share' && navigator.canShare) {
+          const pdfBlob = await html2pdf().set(opt).from(paper).outputPdf('blob');
+          const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'السيرة الذاتية' });
+          } else {
+            await html2pdf().set(opt).from(paper).save();
+          }
+        } else {
+          await html2pdf().set(opt).from(paper).save();
+          showToast('تم تحميل ملف PDF بنجاح 📥');
+        }
+      } catch (err) {
+        window.print();
+      } finally {
+        paper.style.transform = prevTransform;
+        outer.style.height = prevHeight;
+        scaleA4Preview();
+      }
+    }
+
+    function escapeHTML(str) { return !str ? '' : String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function escapeAttr(str) { return escapeHTML(str); }
+
+    loadState();
+    populateEditor();
+  </script>
+</body>
+</html>

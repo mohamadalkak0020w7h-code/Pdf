@@ -1,0 +1,20 @@
+{
+  "name": "صانع السيرة الذاتية الاحترافي - تطوير المهندس السوري محمد سليم القاق",
+  "short_name": "صانع CV",
+  "description": "تطبيق إنشاء السيرة الذاتية الاحترافية المتوافقة مع ATS وتصديرها بصيغة PDF - تطوير المهندس السوري محمد سليم القاق",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='110' fill='%230f172a'/><rect x='110' y='85' width='292' height='342' rx='36' fill='%230f766e'/><rect x='165' y='165' width='182' height='26' rx='13' fill='%23ffffff'/><rect x='165' y='230' width='182' height='26' rx='13' fill='%23ffffff'/><rect x='165' y='295' width='115' height='26' rx='13' fill='%23ffffff'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
