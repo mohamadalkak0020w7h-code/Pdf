@@ -1,0 +1,209 @@
+name: Build Pro CV APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Setup Project & Icon
+        run: |
+          mkdir -p app/src/main/java/com/alkaq/procv app/src/main/assets app/src/main/res/drawable
+          cp index.html app/src/main/assets/index.html
+          cat << 'EOF' > app/src/main/res/drawable/app_icon.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#0F172A" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#0F766E" android:pathData="M24,18h60a8,8 0 0,1 8,8v56a8,8 0 0,1 -8,8h-60a8,8 0 0,1 -8,-8v-56a8,8 0 0,1 8,-8z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M36,36h36v6h-36zM36,50h36v6h-36zM36,64h22v6h-22z"/>
+          </vector>
+          EOF
+
+      - name: Create Gradle Files
+        run: |
+          printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }\nrootProject.name = 'ProCVMaker'\ninclude ':app'\n" > settings.gradle
+          printf "plugins { id 'com.android.application' version '8.2.2' apply false }\n" > build.gradle
+          printf "plugins { id 'com.android.application' }\nandroid {\n  namespace 'com.alkaq.procv'\n  compileSdk 34\n  defaultConfig { applicationId 'com.alkaq.procv'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }\n  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }\n}\n" > app/build.gradle
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+              <application
+                  android:label="صانع السيرة الذاتية"
+                  android:icon="@drawable/app_icon"
+                  android:roundIcon="@drawable/app_icon"
+                  android:usesCleartextTraffic="true"
+                  android:theme="@android:style/Theme.NoTitleBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+      - name: Create MainActivity
+        run: |
+          cat << 'EOF' > app/src/main/java/com/alkaq/procv/MainActivity.java
+          package com.alkaq.procv;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.util.Base64;
+          import android.webkit.DownloadListener;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Toast;
+          import java.io.File;
+          import java.io.FileOutputStream;
+
+          public class MainActivity extends Activity {
+              private WebView webView;
+              private ValueCallback<Uri[]> filePathCallback;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  webView = new WebView(this);
+                  setContentView(webView);
+
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setDatabaseEnabled(true);
+                  settings.setAllowFileAccess(true);
+                  settings.setAllowContentAccess(true);
+
+                  webView.addJavascriptInterface(new Object() {
+                      @JavascriptInterface
+                      public void savePdf(String base64Data, String fileName) {
+                          try {
+                              String cleanBase64 = base64Data.contains(",") ? base64Data.split(",")[1] : base64Data;
+                              byte[] bytes = Base64.decode(cleanBase64, Base64.DEFAULT);
+                              File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                              if (!dir.exists()) dir.mkdirs();
+                              String safeName = (fileName != null && !fileName.isEmpty()) ? fileName : ("CV_Alkaq_" + System.currentTimeMillis() + ".pdf");
+                              File file = new File(dir, safeName);
+                              FileOutputStream fos = new FileOutputStream(file);
+                              fos.write(bytes);
+                              fos.close();
+                              runOnUiThread(() -> Toast.makeText(MainActivity.this, "تم حفظ السيرة الذاتية في التنزيلات: " + safeName, Toast.LENGTH_LONG).show());
+                          } catch (Exception e) {
+                              runOnUiThread(() -> Toast.makeText(MainActivity.this, "خطأ في الحفظ: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                          }
+                      }
+                  }, "AndroidBridge");
+
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          String url = request.getUrl().toString();
+                          if (url.startsWith("tel:") || url.startsWith("https://wa.me") || url.startsWith("whatsapp:")) {
+                              startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                              return true;
+                          }
+                          return false;
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
+                          String jsHook = "(function(){" +
+                              "const origCreate = URL.createObjectURL;" +
+                              "window._blobMap = {};" +
+                              "URL.createObjectURL = function(blob){ const u = origCreate.call(URL, blob); window._blobMap[u] = blob; return u; };" +
+                              "document.addEventListener('click', function(e){" +
+                              "  const a = e.target.closest('a');" +
+                              "  if(a && a.href && a.href.startsWith('blob:') && window._blobMap[a.href]){" +
+                              "    e.preventDefault();" +
+                              "    const reader = new FileReader();" +
+                              "    reader.onloadend = function(){ AndroidBridge.savePdf(reader.result, a.download || 'My_CV.pdf'); };" +
+                              "    reader.readAsDataURL(window._blobMap[a.href]);" +
+                              "  }" +
+                              "}, true);" +
+                              "})();";
+                          view.evaluateJavascript(jsHook, null);
+                      }
+                  });
+
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                          filePathCallback = callback;
+                          Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                          intent.addCategory(Intent.CATEGORY_OPENABLE);
+                          intent.setType("*/*");
+                          startActivityForResult(Intent.createChooser(intent, "اختر ملفاً"), 1001);
+                          return true;
+                      }
+                  });
+
+                  webView.setDownloadListener(new DownloadListener() {
+                      @Override
+                      public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+                          if (url.startsWith("data:")) {
+                              String ext = mimetype != null && mimetype.contains("json") ? ".json" : ".pdf";
+                              webView.evaluateJavascript("AndroidBridge.savePdf('" + url + "', 'ProCV_Alkaq_" + System.currentTimeMillis() + ext + "');", null);
+                          }
+                      }
+                  });
+
+                  webView.loadUrl("file:///android_asset/index.html");
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  if (requestCode == 1001 && filePathCallback != null) {
+                      Uri[] results = (resultCode == Activity.RESULT_OK && data != null && data.getData() != null)
+                          ? new Uri[]{data.getData()} : null;
+                      filePathCallback.onReceiveValue(results);
+                      filePathCallback = null;
+                  }
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView.canGoBack()) webView.goBack();
+                  else super.onBackPressed();
+              }
+          }
+          EOF
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pro-CV-Maker-Alkaq-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
